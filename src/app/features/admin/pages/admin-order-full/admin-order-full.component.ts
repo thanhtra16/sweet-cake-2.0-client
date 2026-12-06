@@ -2,6 +2,7 @@
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
+import { environment } from '../../../../../environments/environment';
 
 @Component({
   selector: 'app-admin-order-full',
@@ -3304,8 +3305,8 @@ import { HttpClient } from '@angular/common/http';
   ],
 })
 export class AdminOrderFullComponent implements OnInit {
-  private adminBase = 'http://localhost:3000/api/admin/orders';
-  private imagesBase = 'http://localhost:3000/api/images';
+  private adminBase = `${environment.apiUrl}/admin/orders`;
+  private imagesBase = `${environment.apiUrl}/images`;
 
   quickTab: 'all' | 'pending' | 'baking' | 'urgent' | 'cancel_req' | 'refund' = 'all';
   keyword = '';
@@ -3517,7 +3518,7 @@ export class AdminOrderFullComponent implements OnInit {
     const existingIds: string[] = Array.isArray(o.photoIds) ? o.photoIds : [];
     this.photoItems = existingIds.map((id: string) => ({
       id,
-      url: `this.imagesBase/{id}`,
+      url: `${this.imagesBase}/${id}`,
     }));
     this.ticketInfo = null;
   }
@@ -3526,7 +3527,7 @@ export class AdminOrderFullComponent implements OnInit {
     this.selectedOrder = null;
   }
 
-  // ==================== TẢI ẢNH THỰC TẾ TỪ MÁY TÍNH (POST /api/images -> PUT /photos) ====================
+  // ==================== TẢI ẢNH THỰC TẾ TỪ MÁY TÍNH ====================
 
   private extractUploadedIds(res: any): string[] {
     if (!res) return [];
@@ -3589,7 +3590,7 @@ export class AdminOrderFullComponent implements OnInit {
         const dataUrls = await Promise.all(files.map((f) => this.readFileAsDataUrl(f)));
         const appended = newIds.map((id, idx) => ({
           id,
-          url: dataUrls[idx] || `this.imagesBase/{id}`,
+          url: dataUrls[idx] || `${this.imagesBase}/${id}`,
         }));
 
         const nextItems = [...this.photoItems];
@@ -3622,7 +3623,7 @@ export class AdminOrderFullComponent implements OnInit {
     if (!this.selectedOrder?._id) return;
     this.http
       .put(
-        `this.adminBase/{this.selectedOrder._id}/photos`,
+        `${this.adminBase}/${this.selectedOrder._id}/photos`,
         { photoIds },
         { headers: this.getAuthHeaders() },
       )
@@ -3659,16 +3660,15 @@ export class AdminOrderFullComponent implements OnInit {
         code: current.code,
         statusLabel: 'Đã in phiếu • Đang làm bánh',
         productName: current.items?.[0]?.name || 'Đơn bánh SweetCake',
-        time: `hh:{mm} Hôm nay`,
+        time: `${hh}:${mm} Hôm nay`,
       };
       this.cdr.detectChanges();
     };
 
-    // Nếu đơn chưa ở trạng thái 'baking', tự động lập phiếu + chuyển trạng thái sang 'baking'
     if (['pending_approval', 'accepted'].includes(current.status)) {
       this.http
         .post(
-          `this.adminBase/{current._id}/production-ticket`,
+          `${this.adminBase}/${current._id}/production-ticket`,
           {},
           { headers: this.getAuthHeaders() },
         )
@@ -3678,7 +3678,6 @@ export class AdminOrderFullComponent implements OnInit {
             this.advanceToBakingAfterPrint(current, finishWithSuccessPopup);
           },
           error: () => {
-            // Bỏ qua nếu phiếu đã lập trước đó
             this.advanceToBakingAfterPrint(current, finishWithSuccessPopup);
           },
         });
@@ -3690,7 +3689,7 @@ export class AdminOrderFullComponent implements OnInit {
   private advanceToBakingAfterPrint(current: any, onDone: () => void) {
     this.http
       .patch(
-        `this.adminBase/{current._id}/status`,
+        `${this.adminBase}/${current._id}/status`,
         {
           nextStatus: 'baking',
           reason: 'Đã in phiếu làm bánh và chuyển bếp sản xuất',
@@ -3720,7 +3719,7 @@ export class AdminOrderFullComponent implements OnInit {
     if (!this.acceptConfirmOrder?._id) return;
     const target = this.acceptConfirmOrder;
     this.http
-      .post(`this.adminBase/{target._id}/accept`, {}, { headers: this.getAuthHeaders() })
+      .post(`${this.adminBase}/${target._id}/accept`, {}, { headers: this.getAuthHeaders() })
       .subscribe({
         next: () => {
           this.acceptConfirmOrder = null;
@@ -3751,7 +3750,7 @@ export class AdminOrderFullComponent implements OnInit {
 
     this.http
       .post(
-        `this.adminBase/{this.rejectTargetOrder._id}/reject`,
+        `${this.adminBase}/${this.rejectTargetOrder._id}/reject`,
         {
           reason: this.rejectReasonInput.trim(),
           cause: this.rejectCause,
@@ -3783,7 +3782,7 @@ export class AdminOrderFullComponent implements OnInit {
   decideCancel(o: any, decision: 'accepted' | 'rejected') {
     this.http
       .post(
-        `this.adminBase/{o._id}/cancel-request/decision`,
+        `${this.adminBase}/${o._id}/cancel-request/decision`,
         {
           decision,
           decisionReason: '',
@@ -3819,7 +3818,7 @@ export class AdminOrderFullComponent implements OnInit {
 
     this.http
       .post(
-        `this.adminBase/{this.rejectCancelReqOrder._id}/cancel-request/decision`,
+        `${this.adminBase}/${this.rejectCancelReqOrder._id}/cancel-request/decision`,
         {
           decision: 'rejected',
           decisionReason: this.decisionReasonInput.trim(),
@@ -3862,7 +3861,7 @@ export class AdminOrderFullComponent implements OnInit {
 
     this.http
       .post(
-        `this.adminBase/{this.specialCancelOrderTarget._id}/special-cancel`,
+        `${this.adminBase}/${this.specialCancelOrderTarget._id}/special-cancel`,
         {
           reason: this.specialCancelReasonInput.trim(),
           cause: 'shop_fault',
@@ -3915,7 +3914,7 @@ export class AdminOrderFullComponent implements OnInit {
 
     this.http
       .post(
-        `this.adminBase/{this.refundOrder._id}/refund/confirm`,
+        `${this.adminBase}/${this.refundOrder._id}/refund/confirm`,
         {
           amount: Number(this.refundAmountInput),
           adjustReason: this.refundAdjustReason.trim(),
@@ -3925,7 +3924,7 @@ export class AdminOrderFullComponent implements OnInit {
       .subscribe({
         next: () => {
           this.doneMsg(
-            `Đã xác nhận hoàn Number(this.refundAmountInput).toLocaleString()đchođơn#{this.refundOrder.code}`,
+            `Đã xác nhận hoàn ${Number(this.refundAmountInput).toLocaleString()}đ cho đơn #${this.refundOrder.code}`,
           );
           this.refundOrder = null;
           this.loadOrders();
@@ -3946,7 +3945,7 @@ export class AdminOrderFullComponent implements OnInit {
     const runStatusPatch = () => {
       this.http
         .patch(
-          `this.adminBase/{current._id}/status`,
+          `${this.adminBase}/${current._id}/status`,
           {
             nextStatus: this.nextStatus,
             reason: this.statusReason.trim(),
@@ -3974,7 +3973,7 @@ export class AdminOrderFullComponent implements OnInit {
     if (this.nextStatus === 'baking') {
       this.http
         .post(
-          `this.adminBase/{current._id}/production-ticket`,
+          `${this.adminBase}/${current._id}/production-ticket`,
           {},
           { headers: this.getAuthHeaders() },
         )
@@ -3984,7 +3983,6 @@ export class AdminOrderFullComponent implements OnInit {
             runStatusPatch();
           },
           error: () => {
-            // Nếu phiếu đã được tạo trước đó thì bỏ qua lỗi và chuyển trạng thái luôn
             runStatusPatch();
           },
         });
@@ -4002,7 +4000,7 @@ export class AdminOrderFullComponent implements OnInit {
     if (!this.selectedOrder?._id) return;
     this.http
       .post(
-        `this.adminBase/{this.selectedOrder._id}/production-ticket`,
+        `${this.adminBase}/${this.selectedOrder._id}/production-ticket`,
         {},
         { headers: this.getAuthHeaders() },
       )
@@ -4018,16 +4016,14 @@ export class AdminOrderFullComponent implements OnInit {
   viewTicket() {
     if (!this.selectedOrder?._id) return;
     this.http
-      .get(`this.adminBase/{this.selectedOrder._id}/production-ticket`, {
+      .get(`${this.adminBase}/${this.selectedOrder._id}/production-ticket`, {
         headers: this.getAuthHeaders(),
       })
       .subscribe({
         next: (res: any) => {
           this.ticketInfo = res;
         },
-        error: () => {
-          /* Chưa lập phiếu trên server thì hiển thị bản xem trước từ dữ liệu đơn */
-        },
+        error: () => {},
       });
   }
 
@@ -4039,7 +4035,7 @@ export class AdminOrderFullComponent implements OnInit {
       code: order.code,
       statusLabel,
       productName: order.items?.[0]?.name || 'Đơn bánh SweetCake',
-      time: `hh:{mm} Hôm nay`,
+      time: `${hh}:${mm} Hôm nay`,
     };
   }
 
