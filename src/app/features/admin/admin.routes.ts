@@ -6,10 +6,8 @@ import { adminGuard } from '../../core/guards/admin.guard';
 export const ADMIN_ROUTES: Routes = [
   {
     path: 'login',
-    loadComponent: () =>
-      import('../auth/pages/login/login.component').then(
-        (m) => m.LoginComponent
-      ),
+    redirectTo: '/auth/login',
+    pathMatch: 'full',
   },
   {
     path: '',
@@ -21,29 +19,27 @@ export const ADMIN_ROUTES: Routes = [
       {
         path: 'products',
         loadComponent: () =>
-          import('./pages/admin-products/admin-products').then(
-            (m) => m.AdminProductsComponent
-          ),
+          import('./pages/admin-products/admin-products').then((m) => m.AdminProductsComponent),
       },
       {
         path: 'products/new',
         loadComponent: () =>
-          import(
-            './pages/admin-products/admin-product-form/admin-product-form'
-          ).then((m) => m.AdminProductFormComponent),
+          import('./pages/admin-products/admin-product-form/admin-product-form').then(
+            (m) => m.AdminProductFormComponent,
+          ),
       },
       {
         path: 'products/:id/edit',
         loadComponent: () =>
-          import(
-            './pages/admin-products/admin-product-form/admin-product-form'
-          ).then((m) => m.AdminProductFormComponent),
+          import('./pages/admin-products/admin-product-form/admin-product-form').then(
+            (m) => m.AdminProductFormComponent,
+          ),
       },
       {
         path: 'customizations',
         loadComponent: () =>
           import('./pages/admin-customizations/admin-customizations').then(
-            (m) => m.AdminCustomizationsComponent
+            (m) => m.AdminCustomizationsComponent,
           ),
       },
       {
@@ -51,27 +47,21 @@ export const ADMIN_ROUTES: Routes = [
         title: 'Khung giờ nhận bánh | SweetCake',
         data: { title: 'Khung giờ nhận bánh' },
         loadComponent: () =>
-          import(
-            './pages/time-slot-manage/time-slot-manage'
-          ).then((m) => m.TimeSlotManage),
+          import('./pages/time-slot-manage/time-slot-manage').then((m) => m.TimeSlotManage),
       },
       {
         path: 'users',
         title: 'Quản lý khách hàng | SweetCake',
         data: { title: 'Quản lý khách hàng' },
         loadComponent: () =>
-          import('./pages/user-management/user-management').then(
-            (m) => m.UserManagement
-          ),
+          import('./pages/user-management/user-management').then((m) => m.UserManagement),
       },
       {
         path: 'vouchers',
         title: 'Quản lý voucher | SweetCake',
         data: { title: 'Quản lý voucher' },
         loadComponent: () =>
-          import('./pages/voucher-manage/voucher-manage').then(
-            (m) => m.VoucherManage
-          ),
+          import('./pages/voucher-manage/voucher-manage').then((m) => m.VoucherManage),
       },
     ],
   },

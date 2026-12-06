@@ -1,20 +1,10 @@
-import {
-  Component,
-  ElementRef,
-  afterNextRender,
-  inject,
-  signal,
-  viewChild
-} from '@angular/core';
+import { Component, ElementRef, afterNextRender, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 
 import { AuthService } from '../../../../core/services/auth.service';
 import { parseApiError } from '../../../../core/services/api-error';
-import {
-  isValidPhone,
-  normalizePhone
-} from '../../../../shared/validators/auth.validators';
+import { isValidPhone, normalizePhone } from '../../../../shared/validators/auth.validators';
 
 type Field = 'phone' | 'password' | 'form';
 
@@ -23,7 +13,7 @@ type Field = 'phone' | 'password' | 'form';
   standalone: true,
   imports: [FormsModule, RouterLink],
   templateUrl: './login.component.html',
-  styleUrl: './login.component.css'
+  styleUrl: './login.component.css',
 })
 export class LoginComponent {
   private readonly auth = inject(AuthService);
@@ -37,11 +27,9 @@ export class LoginComponent {
   readonly success = signal(false);
   readonly errors = signal<Partial<Record<Field, string>>>({});
 
-  private readonly phoneInput =
-    viewChild<ElementRef<HTMLInputElement>>('phoneInput');
+  private readonly phoneInput = viewChild<ElementRef<HTMLInputElement>>('phoneInput');
 
-  private readonly passwordInput =
-    viewChild<ElementRef<HTMLInputElement>>('passwordInput');
+  private readonly passwordInput = viewChild<ElementRef<HTMLInputElement>>('passwordInput');
 
   constructor() {
     afterNextRender(() => {
@@ -55,14 +43,14 @@ export class LoginComponent {
   }
 
   togglePassword(): void {
-    this.showPassword.update(value => !value);
+    this.showPassword.update((value) => !value);
   }
 
   clearError(field: Field): void {
     if (this.errors()[field]) {
-      this.errors.update(errors => ({
+      this.errors.update((errors) => ({
         ...errors,
-        [field]: undefined
+        [field]: undefined,
       }));
     }
   }
@@ -79,8 +67,7 @@ export class LoginComponent {
     if (!phone) {
       errors.phone = 'Vui lòng nhập số điện thoại.';
     } else if (!isValidPhone(phone)) {
-      errors.phone =
-        'Số điện thoại phải gồm 10 chữ số, bắt đầu bằng số 0.';
+      errors.phone = 'Số điện thoại phải gồm 10 chữ số, bắt đầu bằng số 0.';
     }
 
     // Kiểm tra mật khẩu
@@ -104,35 +91,10 @@ export class LoginComponent {
 
     this.auth.login(normalizePhone(phone), password).subscribe({
       next: (res) => {
-        // Admin phải đăng nhập bằng tài khoản có role admin
-        if (this.isAdminLogin && res.user.role !== 'admin') {
-          this.auth.logout();
-
-          this.errors.set({
-            form: 'Tài khoản không có quyền truy cập quản trị viên.'
-          });
-
-          this.loading.set(false);
-          return;
-        }
-
-        // Buyer không sử dụng tài khoản Admin để đăng nhập
-        if (!this.isAdminLogin && res.user.role === 'admin') {
-          this.auth.logout();
-
-          this.errors.set({
-            form: 'Vui lòng sử dụng trang đăng nhập quản trị viên.'
-          });
-
-          this.loading.set(false);
-          return;
-        }
-
         this.success.set(true);
 
-        const redirectUrl = this.isAdminLogin
-          ? '/admin/orders'
-          : '/';
+        // Tự động điều hướng dựa theo role trả về từ Backend
+        const redirectUrl = res.user.role === 'admin' ? '/admin/orders' : '/';
 
         setTimeout(() => {
           this.router.navigateByUrl(redirectUrl);
@@ -140,17 +102,14 @@ export class LoginComponent {
       },
 
       error: (err) => {
-        const info = parseApiError(
-          err,
-          'Không thể đăng nhập lúc này, vui lòng thử lại sau.'
-        );
+        const info = parseApiError(err, 'Không thể đăng nhập lúc này, vui lòng thử lại sau.');
 
         this.errors.set({
-          form: info.message
+          form: info.message,
         });
 
         this.loading.set(false);
-      }
+      },
     });
   }
 }

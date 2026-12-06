@@ -9,7 +9,7 @@ export const adminGuard: CanActivateFn = () => {
 
   // Chưa đăng nhập
   if (!authService.isLoggedIn()) {
-    return router.createUrlTree(['/admin/login']);
+    return router.createUrlTree(['/auth/login']);
   }
 
   // Kiểm tra thông tin tài khoản từ backend
@@ -21,13 +21,13 @@ export const adminGuard: CanActivateFn = () => {
 
       // Đã đăng nhập nhưng không có quyền Admin
       authService.logout();
-      return router.createUrlTree(['/admin/login']);
+      return router.createUrlTree(['/auth/login']);
     }),
 
     catchError(() => {
       // Token không hợp lệ hoặc phiên đăng nhập hết hạn
       authService.logout();
-      return of(router.createUrlTree(['/admin/login']));
-    })
+      return of(router.createUrlTree(['/auth/login']));
+    }),
   );
 };
