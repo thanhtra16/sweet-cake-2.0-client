@@ -1,18 +1,9 @@
-
 import { CommonModule } from '@angular/common';
 import { Component, HostListener, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { combineLatest, of } from 'rxjs';
-import {
-  catchError,
-  filter,
-  map,
-  shareReplay,
-  startWith,
-  switchMap,
-  take,
-} from 'rxjs/operators';
+import { catchError, filter, map, shareReplay, startWith, switchMap, take } from 'rxjs/operators';
 
 import { ProductService } from '@core/services/product.service';
 import { Product } from '@shared/models/product.model';
@@ -28,6 +19,26 @@ export interface DrawerSuggestion {
   category: string;
 }
 
+interface CheckoutItem {
+  productId: string;
+  qty: number;
+  config?: {
+    size: string;
+    base: string;
+    filling: string;
+    frostingColor: string;
+    sweetness: string;
+    message: string;
+  };
+  variant?: string;
+}
+
+interface CheckoutData {
+  source: 'cart';
+  cartItemIds: string[];
+  items: CheckoutItem[];
+}
+
 @Component({
   selector: 'app-cart-drawer',
   standalone: true,
@@ -40,6 +51,8 @@ export class CartDrawerComponent {
   private readonly productService = inject(ProductService);
   private readonly router = inject(Router);
 
+  private readonly BUY_NOW_STORAGE_KEY = 'sweetcake_buy_now';
+
   readonly isOpen$ = this.cartService.drawerOpen$;
   readonly cartItems$ = this.cartService.cartItems$;
   readonly subtotal$ = this.cartService.subtotal$;
@@ -51,19 +64,12 @@ export class CartDrawerComponent {
   private readonly allProducts$ = this.cartService.drawerOpen$.pipe(
     filter((open) => open),
     take(1),
-    switchMap(() =>
-      this.productService
-        .getProducts()
-        .pipe(catchError(() => of([] as Product[])))
-    ),
+    switchMap(() => this.productService.getProducts().pipe(catchError(() => of([] as Product[])))),
     startWith([] as Product[]),
-    shareReplay({ bufferSize: 1, refCount: false })
+    shareReplay({ bufferSize: 1, refCount: false }),
   );
 
-  readonly suggestions$ = combineLatest([
-    this.allProducts$,
-    this.cartItems$,
-  ]).pipe(
+  readonly suggestions$ = combineLatest([this.allProducts$, this.cartItems$]).pipe(
     map(([products, items]) => {
       const inCartIds = new Set(items.map((item) => item.productId));
 
@@ -71,7 +77,7 @@ export class CartDrawerComponent {
         products
           .filter((product) => inCartIds.has(product.id))
           .map((product) => product.category)
-          .filter(Boolean)
+          .filter(Boolean),
       );
 
       return products
@@ -88,16 +94,14 @@ export class CartDrawerComponent {
           return bestB - bestA;
         })
         .slice(0, 6)
-        .map(
-          (product): DrawerSuggestion => ({
-            id: product.id,
-            name: product.name,
-            price: product.price,
-            imageUrl: product.thumbnail || null,
-            category: product.category,
-          })
-        );
-    })
+        .map((product): DrawerSuggestion => ({
+          id: product.id,
+          name: product.name,
+          price: product.price,
+          imageUrl: product.thumbnail || null,
+          category: product.category,
+        }));
+    }),
   );
 
   constructor() {
@@ -123,24 +127,15 @@ export class CartDrawerComponent {
   }
 
   get selectedItems(): CartItem[] {
-    return this.cartService.items.filter((item) =>
-      this.selectedItemIds.has(item.id)
-    );
+    return this.cartService.items.filter((item) => this.selectedItemIds.has(item.id));
   }
 
-  // Tổng số lượng sản phẩm được chọn, giống cách tính totalItems của giỏ hàng.
   get selectedCount(): number {
-    return this.selectedItems.reduce(
-      (total, item) => total + item.quantity,
-      0
-    );
+    return this.selectedItems.reduce((total, item) => total + item.quantity, 0);
   }
 
   get selectedSubtotal(): number {
-    return this.selectedItems.reduce(
-      (total, item) => total + item.unitPrice * item.quantity,
-      0
-    );
+    return this.selectedItems.reduce((total, item) => total + item.unitPrice * item.quantity, 0);
   }
 
   isSelected(itemId: string): boolean {
@@ -148,16 +143,11 @@ export class CartDrawerComponent {
   }
 
   isAllSelected(items: CartItem[]): boolean {
-    return (
-      items.length > 0 &&
-      items.every((item) => this.selectedItemIds.has(item.id))
-    );
+    return items.length > 0 && items.every((item) => this.selectedItemIds.has(item.id));
   }
 
   isIndeterminate(items: CartItem[]): boolean {
-    const count = items.filter((item) =>
-      this.selectedItemIds.has(item.id)
-    ).length;
+    const count = items.filter((item) => this.selectedItemIds.has(item.id)).length;
 
     return count > 0 && count < items.length;
   }
@@ -175,9 +165,7 @@ export class CartDrawerComponent {
   }
 
   toggleAll(items: CartItem[], checked: boolean): void {
-    this.selectedItemIds = checked
-      ? new Set(items.map((item) => item.id))
-      : new Set<string>();
+    this.selectedItemIds = checked ? new Set(items.map((item) => item.id)) : new Set<string>();
   }
 
   close(): void {
@@ -209,8 +197,54 @@ export class CartDrawerComponent {
   }
 
   goToCheckout(): void {
-    this.close();
-    this.router.navigate(['/checkout']);
+    const selectedItems = this.selectedItems;
+
+    if (selectedItems.length === 0) {
+      return;
+    }
+
+    const checkoutItems: CheckoutItem[] = selectedItems.map((item) => {
+      const customization = item.customization;
+
+      return {
+        productId: item.productId,
+        qty: item.quantity,
+
+        ...(item.productKind === 'cake' && customization
+          ? {
+              config: {
+                size: customization.size,
+                base: customization.base,
+                filling: customization.filling,
+                frostingColor: customization.frostingColor,
+                sweetness: customization.sweetness,
+                message: customization.message,
+              },
+            }
+          : {}),
+
+        ...(item.variantId
+          ? {
+              variant: item.variantId,
+            }
+          : {}),
+      };
+    });
+
+    const checkoutData: CheckoutData = {
+      source: 'cart',
+      cartItemIds: selectedItems.map((item) => item.id),
+      items: checkoutItems,
+    };
+
+    try {
+      sessionStorage.setItem(this.BUY_NOW_STORAGE_KEY, JSON.stringify(checkoutData));
+
+      this.close();
+      this.router.navigate(['/checkout']);
+    } catch (error) {
+      console.error('[CartDrawer] Không thể lưu dữ liệu thanh toán:', error);
+    }
   }
 
   goToShop(): void {

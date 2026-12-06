@@ -1,26 +1,11 @@
-
 import { DatePipe, isPlatformBrowser } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 
-import {
-  Component,
-  OnDestroy,
-  OnInit,
-  PLATFORM_ID,
-  computed,
-  inject,
-  signal,
-} from '@angular/core';
+import { Component, OnDestroy, OnInit, PLATFORM_ID, computed, inject, signal } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
 
-import {
-  Observable,
-  Subject,
-  Subscription,
-  debounceTime,
-  distinctUntilChanged,
-} from 'rxjs';
+import { Observable, Subject, Subscription, debounceTime, distinctUntilChanged } from 'rxjs';
 
 import {
   Customer,
@@ -55,9 +40,7 @@ const REASON_MAX = 300;
 export class UserManagement implements OnInit, OnDestroy {
   private readonly api = inject(AdminUserService);
 
-  private readonly isBrowser = isPlatformBrowser(
-    inject(PLATFORM_ID)
-  );
+  private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
 
   readonly reasonMax = REASON_MAX;
   readonly reasonMin = REASON_MIN;
@@ -128,25 +111,13 @@ export class UserManagement implements OnInit, OnDestroy {
 
     const safeTotalPages = Math.max(1, totalPages);
 
-    const safePage = Math.min(
-      Math.max(1, page),
-      safeTotalPages
-    );
+    const safePage = Math.min(Math.max(1, page), safeTotalPages);
 
-    const start = Math.max(
-      1,
-      Math.min(safePage - 2, safeTotalPages - 4)
-    );
+    const start = Math.max(1, Math.min(safePage - 2, safeTotalPages - 4));
 
-    const end = Math.min(
-      safeTotalPages,
-      start + 4
-    );
+    const end = Math.min(safeTotalPages, start + 4);
 
-    return Array.from(
-      { length: end - start + 1 },
-      (_, i) => start + i
-    );
+    return Array.from({ length: end - start + 1 }, (_, i) => start + i);
   });
 
   // =====================================
@@ -157,10 +128,7 @@ export class UserManagement implements OnInit, OnDestroy {
     if (!this.isBrowser) return;
 
     this.searchSub = this.search$
-      .pipe(
-        debounceTime(350),
-        distinctUntilChanged()
-      )
+      .pipe(debounceTime(350), distinctUntilChanged())
       .subscribe(() => this.applyFilters());
 
     this.load();
@@ -182,14 +150,10 @@ export class UserManagement implements OnInit, OnDestroy {
     const id = user.id || user._id;
 
     if (!id) {
-      throw new Error(
-        'Backend không trả về id hoặc _id người dùng.'
-      );
+      throw new Error('Backend không trả về id hoặc _id người dùng.');
     }
 
-    const status: CustomerStatus = user.isLocked
-      ? 'locked'
-      : 'active';
+    const status: CustomerStatus = user.isLocked ? 'locked' : 'active';
 
     return {
       id,
@@ -240,11 +204,7 @@ export class UserManagement implements OnInit, OnDestroy {
   goTo(page: number): void {
     const { totalPages } = this.pagination();
 
-    if (
-      page < 1 ||
-      page > totalPages ||
-      page === this.page
-    ) {
+    if (page < 1 || page > totalPages || page === this.page) {
       return;
     }
 
@@ -260,108 +220,76 @@ export class UserManagement implements OnInit, OnDestroy {
     this.loading.set(true);
     this.loadError.set(null);
 
-    this.api.list({
-      page: this.page,
-      limit: this.limit,
-      search: this.search.trim(),
-      status: this.status,
-      sort: this.sort,
-    }).subscribe({
-      next: (res) => {
-        try {
-          // Service đã map res.data nên đọc trực tiếp res.users
-          const users = Array.isArray(res?.users)
-            ? res.users
-            : [];
+    this.api
+      .list({
+        page: this.page,
+        limit: this.limit,
+        search: this.search.trim(),
+        status: this.status,
+        sort: this.sort,
+      })
+      .subscribe({
+        next: (res) => {
+          try {
+            // Service đã map res.data nên đọc trực tiếp res.users
+            const users = Array.isArray(res?.users) ? res.users : [];
 
-          // Chuyển đổi dữ liệu API thành Customer
-          this.customers.set(
-            users.map(user => this.toCustomer(user))
-          );
+            // Chuyển đổi dữ liệu API thành Customer
+            this.customers.set(users.map((user) => this.toCustomer(user)));
 
-          // Cập nhật thống kê
-          // Backend hiện chưa trả stats nên dùng giá trị mặc định
-          const apiStats = res?.stats;
+            // Cập nhật thống kê
+            // Backend hiện chưa trả stats nên dùng giá trị mặc định
+            const apiStats = res?.stats;
 
-          this.stats.set({
-            total: Number(
-              apiStats?.total ?? res?.pagination?.total ?? 0
-            ),
-            active: Number(apiStats?.active ?? 0),
-            locked: Number(apiStats?.locked ?? 0),
-            newThisMonth: Number(
-              apiStats?.newThisMonth ?? 0
-            ),
-          });
+            this.stats.set({
+              total: Number(apiStats?.total ?? res?.pagination?.total ?? 0),
+              active: Number(apiStats?.active ?? 0),
+              locked: Number(apiStats?.locked ?? 0),
+              newThisMonth: Number(apiStats?.newThisMonth ?? 0),
+            });
 
-          // Cập nhật phân trang
-          const apiPagination = res?.pagination;
+            // Cập nhật phân trang
+            const apiPagination = res?.pagination;
 
-          const currentPage = Number(
-            apiPagination?.page ?? this.page
-          );
+            const currentPage = Number(apiPagination?.page ?? this.page);
 
-          const currentLimit = Number(
-            apiPagination?.limit ?? this.limit
-          );
+            const currentLimit = Number(apiPagination?.limit ?? this.limit);
 
-          const total = Number(
-            apiPagination?.total ?? users.length
-          );
+            const total = Number(apiPagination?.total ?? users.length);
 
-          const totalPages = Number(
-            apiPagination?.totalPages ??
-            Math.max(1, Math.ceil(total / currentLimit))
-          );
+            const totalPages = Number(
+              apiPagination?.totalPages ?? Math.max(1, Math.ceil(total / currentLimit)),
+            );
 
-          this.pagination.set({
-            page: Number.isFinite(currentPage)
-              ? Math.max(1, currentPage)
-              : 1,
+            this.pagination.set({
+              page: Number.isFinite(currentPage) ? Math.max(1, currentPage) : 1,
 
-            limit: Number.isFinite(currentLimit)
-              ? Math.max(1, currentLimit)
-              : this.limit,
+              limit: Number.isFinite(currentLimit) ? Math.max(1, currentLimit) : this.limit,
 
-            total: Number.isFinite(total)
-              ? Math.max(0, total)
-              : 0,
+              total: Number.isFinite(total) ? Math.max(0, total) : 0,
 
-            totalPages: Number.isFinite(totalPages)
-              ? Math.max(1, totalPages)
-              : 1,
-          });
+              totalPages: Number.isFinite(totalPages) ? Math.max(1, totalPages) : 1,
+            });
 
-          // Đồng bộ page hiện tại
-          this.page = this.pagination().page;
+            // Đồng bộ page hiện tại
+            this.page = this.pagination().page;
 
-          this.loading.set(false);
+            this.loading.set(false);
+          } catch (error) {
+            this.loading.set(false);
+            this.customers.set([]);
 
-        } catch (error) {
+            this.loadError.set(this.messageOf(error, 'Dữ liệu người dùng không hợp lệ.'));
+          }
+        },
+
+        error: (err) => {
           this.loading.set(false);
           this.customers.set([]);
 
-          this.loadError.set(
-            this.messageOf(
-              error,
-              'Dữ liệu người dùng không hợp lệ.'
-            )
-          );
-        }
-      },
-
-      error: (err) => {
-        this.loading.set(false);
-        this.customers.set([]);
-
-        this.loadError.set(
-          this.messageOf(
-            err,
-            'Không tải được danh sách khách hàng.'
-          )
-        );
-      },
-    });
+          this.loadError.set(this.messageOf(err, 'Không tải được danh sách khách hàng.'));
+        },
+      });
   }
 
   // =====================================
@@ -381,10 +309,7 @@ export class UserManagement implements OnInit, OnDestroy {
     this.open('unlock', customer);
   }
 
-  private open(
-    mode: Exclude<ModalMode, null>,
-    customer: Customer
-  ): void {
+  private open(mode: Exclude<ModalMode, null>, customer: Customer): void {
     this.selected.set(customer);
     this.modalError.set(null);
     this.modalMode.set(mode);
@@ -407,11 +332,7 @@ export class UserManagement implements OnInit, OnDestroy {
   }
 
   get canSubmitLock(): boolean {
-    return (
-      this.reasonLength >= REASON_MIN &&
-      this.reasonLength <= REASON_MAX &&
-      !this.submitting()
-    );
+    return this.reasonLength >= REASON_MIN && this.reasonLength <= REASON_MAX && !this.submitting();
   }
 
   // =====================================
@@ -424,12 +345,8 @@ export class UserManagement implements OnInit, OnDestroy {
     if (!customer || !this.canSubmitLock) return;
 
     this.submit(
-      this.api.updateStatus(
-        customer.id,
-        'locked',
-        this.lockReason.trim()
-      ),
-      'Đã khóa tài khoản khách hàng.'
+      this.api.updateStatus(customer.id, 'locked', this.lockReason.trim()),
+      'Đã khóa tài khoản khách hàng.',
     );
   }
 
@@ -442,23 +359,14 @@ export class UserManagement implements OnInit, OnDestroy {
 
     if (!customer || this.submitting()) return;
 
-    this.submit(
-      this.api.updateStatus(
-        customer.id,
-        'active'
-      ),
-      'Đã mở khóa tài khoản khách hàng.'
-    );
+    this.submit(this.api.updateStatus(customer.id, 'active'), 'Đã mở khóa tài khoản khách hàng.');
   }
 
   // =====================================
   // SUBMIT STATUS
   // =====================================
 
-  private submit(
-    request: Observable<UserAccount>,
-    successMsg: string
-  ): void {
+  private submit(request: Observable<UserAccount>, successMsg: string): void {
     this.submitting.set(true);
     this.modalError.set(null);
 
@@ -471,27 +379,16 @@ export class UserManagement implements OnInit, OnDestroy {
         try {
           const customer = this.toCustomer(user);
 
-          this.customers.update(list =>
-            list.map(item =>
-              item.id === customer.id
-                ? customer
-                : item
-            )
+          this.customers.update((list) =>
+            list.map((item) => (item.id === customer.id ? customer : item)),
           );
 
           this.showToast('success', successMsg);
 
           // Tải lại để đồng bộ danh sách và thống kê
           this.load();
-
         } catch (error) {
-          this.showToast(
-            'error',
-            this.messageOf(
-              error,
-              'Không thể cập nhật dữ liệu tài khoản.'
-            )
-          );
+          this.showToast('error', this.messageOf(error, 'Không thể cập nhật dữ liệu tài khoản.'));
 
           this.load();
         }
@@ -500,12 +397,7 @@ export class UserManagement implements OnInit, OnDestroy {
       error: (err) => {
         this.submitting.set(false);
 
-        this.modalError.set(
-          this.messageOf(
-            err,
-            'Thao tác thất bại. Vui lòng thử lại.'
-          )
-        );
+        this.modalError.set(this.messageOf(err, 'Thao tác thất bại. Vui lòng thử lại.'));
       },
     });
   }
@@ -515,25 +407,14 @@ export class UserManagement implements OnInit, OnDestroy {
   // =====================================
 
   initials(customer: Customer): string {
-    const parts = (
-      customer.fullName ||
-      customer.email ||
-      '?'
-    )
-      .trim()
-      .split(/\s+/);
+    const parts = (customer.fullName || customer.email || '?').trim().split(/\s+/);
 
     return (
-      parts.length > 1
-        ? parts[0][0] + parts[parts.length - 1][0]
-        : parts[0].slice(0, 2)
+      parts.length > 1 ? parts[0][0] + parts[parts.length - 1][0] : parts[0].slice(0, 2)
     ).toUpperCase();
   }
 
-  trackById(
-    _: number,
-    customer: Customer
-  ): string {
+  trackById(_: number, customer: Customer): string {
     return customer.id;
   }
 
@@ -541,10 +422,7 @@ export class UserManagement implements OnInit, OnDestroy {
   // TOAST
   // =====================================
 
-  private showToast(
-    type: Toast['type'],
-    message: string
-  ): void {
+  private showToast(type: Toast['type'], message: string): void {
     if (this.toastTimer) {
       clearTimeout(this.toastTimer);
     }
@@ -554,33 +432,18 @@ export class UserManagement implements OnInit, OnDestroy {
       message,
     });
 
-    this.toastTimer = setTimeout(
-      () => this.toast.set(null),
-      3500
-    );
+    this.toastTimer = setTimeout(() => this.toast.set(null), 3500);
   }
 
   // =====================================
   // ERROR HANDLER
   // =====================================
 
-  private messageOf(
-    err: unknown,
-    fallback: string
-  ): string {
+  private messageOf(err: unknown, fallback: string): string {
     if (err instanceof HttpErrorResponse) {
-      return (
-        err.error?.message ||
-        (
-          err.status === 0
-            ? 'Không kết nối được máy chủ.'
-            : fallback
-        )
-      );
+      return err.error?.message || (err.status === 0 ? 'Không kết nối được máy chủ.' : fallback);
     }
 
-    return err instanceof Error
-      ? err.message
-      : fallback;
+    return err instanceof Error ? err.message : fallback;
   }
 }
